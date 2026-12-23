@@ -1,6 +1,6 @@
 /**************************************************************************
  
- Tire Simulator: Arduino-based 3-way temperature control for tire tread
+ Tire Simulator: ESP32-based 3-way temperature control for tire tread
                  => A test bench for RejsaRubberTrac tire temp sensors
 
   - SSD 1306 OLED display + rotary encoders to set temperatures
@@ -15,7 +15,6 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include "fonts.h"
  #define _TASK_TIMECRITICAL
  #define _TASK_PRIORITY
 #include <TaskScheduler.h>
@@ -67,8 +66,8 @@ DallasTemperature outerSensor(&outerOneWire);
 #define LEDC_BASE_FREQ 20000
 
 #define INNER_PWM     4
-//#define MIDDLE_PWM  ? // currently: simplified setup with only two heating mats for inner and outer
-#define OUTER_PWM     2
+//#define MIDDLE_PWM   16 // currently: simplified setup with only two heating mats for inner and outer
+#define OUTER_PWM    17
 
 // variable declarations
 double innerSetpoint, middleSetpoint = 25, outerSetpoint = 15;
@@ -81,8 +80,8 @@ PID innerPID(&innerActual, &innerPWMOutput, &innerSetpoint, Kp, Ki, Kd, DIRECT);
 PID middlePID(&middleActual, &middlePWMOutput, &middleSetpoint, Kp, Ki, Kd, DIRECT);
 PID outerPID(&outerActual, &outerPWMOutput, &outerSetpoint, Kp, Ki, Kd, DIRECT);
 
-
-NewEncoder innerEncoder(26, 27, -20, 200, 99, FULL_PULSE); // temperature range: -20 to 200 degrees celsius
+// ESP32: do not use pins GPI34 or higher as these are have no internal pullups; w/ external pullups: ok
+NewEncoder innerEncoder(36, 39, -20, 200, 99, FULL_PULSE); // temperature range: -20 to 200 degrees celsius
 //NewEncoder outerEncoder(26, 27, -20, 200, 0, FULL_PULSE); // temperature range: -20 to 200 degrees celsius
 volatile NewEncoder::EncoderState newInnerEncoderState, newOuterEncoderState;
 volatile bool newInnerEncoderValue = false, newOuterEncoderValue = false;
@@ -144,7 +143,6 @@ void setup() {
     // Clear the buffer; initialize
     display.setTextWrap(false);
     display.setTextSize(1);
-//    display.setFont(&Lato_Hairline_16);
 
     // set PID ranges and activate
     innerPID.SetOutputLimits(0, PWM_RESOLUTION);
